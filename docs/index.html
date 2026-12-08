@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 个 AI 客户端要改 11 份配置,我做了个可回滚的工具统一管</title>
+<meta name="description" content="Codex、Claude Code、Cursor、Gemini、DeepSeek、GLM、Grok、豆包、WorkBuddy、MiMo、Kimi 各有一套配置格式。这篇讲清楚怎么写、写坏怎么还原,以及一个 Windows 便携工具的用法。">
+<link rel="canonical" href="https://tcpojia.top/posts/tc-pojia-toolkit-download">
+<meta property="og:title" content="11 个 AI 客户端要改 11 份配置,我做了个可回滚的工具统一管">
+<meta property="og:description" content="写入前逐字节备份,一键还原。附下载与启动步骤。">
+<meta property="og:type" content="article">
+<style>
+:root{--bg:#0d1220;--card:#141c2e;--line:#243049;--tx:#e7edf8;--dim:#93a2bd;--acc:#2361ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:56px 22px 90px}
+h1{font-size:30px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px}
+.lead{color:var(--dim);font-size:16px;margin:0 0 28px}
+.hr{height:1px;background:var(--line);margin:34px 0}
+h2{font-size:20px;margin:38px 0 12px;padding-left:11px;border-left:3px solid var(--acc)}
+p{margin:0 0 15px}
+code{background:#1b2438;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:13.5px;font-family:Consolas,monospace}
+pre{background:#111827;border:1px solid var(--line);border-radius:8px;padding:15px;overflow:auto;font-size:13.5px;line-height:1.6}
+pre code{background:none;border:0;padding:0}
+a{color:#7aa2ff}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#182136;font-weight:600}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:22px 0}
+.box b{color:#fff}
+.dl{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;margin:6px 8px 6px 0}
+.dl.alt{background:#243049;border:1px solid var(--line)}
+.foot{margin-top:46px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+ul{padding-left:22px}li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>11 个 AI 客户端要改 11 份配置,我做了个可回滚的工具统一管</h1>
+<p class="lead">写入前逐字节备份,不满意一键还原。Windows 便携版,不用装 Node。</p>
+
+<div class="box">
+<b>先说结论:</b>要解决的核心是<strong>改配置文件的风险</strong>,而非「破甲」这种炒作。<br>
+我自己的 Cursor 规则文件被改坏过一次,客户端直接起不来,只能重装,所以才有了这个「先备份再写入」的工具。
+</div>
+
+<div class="hr"></div>
+
+<h2>每个客户端的配置位置都不一样</h2>
+<table>
+<tr><th>客户端</th><th>读取位置</th></tr>
+<tr><td>Codex</td><td><code>model_instructions</code></td></tr>
+<tr><td>Claude Code</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/rules/*.mdc</code></td></tr>
+<tr><td>Gemini</td><td><code>GEMINI.md</code></td></tr>
+<tr><td>DeepSeek Harness</td><td><code>~/.dsh</code></td></tr>
+<tr><td>GLM</td><td><code>GLM.md</code> / ZCode</td></tr>
+<tr><td>Grok</td><td><code>AGENTS.md</code> + skills</td></tr>
+<tr><td>豆包</td><td><code>.user_skills/</code></td></tr>
+<tr><td>WorkBuddy</td><td><code>.workbuddy/skills/</code></td></tr>
+<tr><td>MiMo</td><td><code>~/.config/mimocode/skills/</code></td></tr>
+<tr><td>Kimi</td><td><code>~/.kimi-code/skills/</code></td></tr>
+</table>
+<p>想在 11 个客户端上保持同一套工作方式,就得按 11 种格式改 11 个文件。麻烦还在其次,<strong>风险才是真问题</strong>。</p>
+<p>工具把这件事变成可回滚的:</p>
+<pre><code>识别客户端 → 预览要改哪些文件 → 备份 → 写入 → 一键还原</code></pre>
+
+<h2>它做什么</h2>
+<ul>
+<li><b>识别</b>本机装了哪些客户端,以及各自从哪个路径读配置</li>
+<li><b>按格式写入</b>对应词包(<code>.md</code> / <code>.toml</code> / <code>.mdc</code> / <code>AGENTS.md</code> …)</li>
+<li><b>写入前逐字节备份</b>到目标目录的 <code>.tc-history</code></li>
+<li><b>预览</b>先看清楚,这一步只读,不写盘</li>
+<li><b>一键卸载</b>,文件按备份原样还原</li>
+</ul>
+<p>附带五档工作模式、工作流引擎(目标 → 步骤链 → 校验 → 本机执行)、16 个本地工具箱程序,以及可选的 API 中转接入。</p>
+
+<h2>下载与启动</h2>
+<p>
+<a class="dl" href="https://github.com/mton83092-stack/tc-pojia-toolkit/releases/download/v1.0.1/tc-jailbreak-toolkit-1.0.1-win-x64.zip">下载安装包(80 MB)</a>
+<a class="dl alt" href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub 仓库</a>
+</p>
+<pre><code>1. 解压
+2. 双击  启动工具包.cmd
+3. 浏览器自动打开 http://127.0.0.1:8788/src/workbench/index.html
+4. 左侧「一键破甲」→ 勾选客户端 → 预览 → 写入
+5. 把目标客户端完全退出,再重新打开
+6. 单独发一句  tcapi</code></pre>
+<p>包内自带 Node(<code>node\node.exe</code>)。不想用自带的,删掉 <code>node</code> 目录即可,启动脚本会自动回退到系统 <code>node</code>。</p>
+
+<h2>怎么写、怎么退</h2>
+<p>「一键破甲」→ 勾选客户端 → 点「预览」(只读,不改盘) → 点「写入」。原始文件会备份到目标目录下的 <code>.tc-history</code>,按时间戳分开存放。</p>
+<p>写完<strong>必须把目标客户端完全退出再打开</strong>,否则它不会重新读取配置文件,这是九成「装了没生效」的原因。</p>
+<p>不想要了,同一页点「一键卸载」,文件按备份逐字节还原。</p>
+
+<h2>使用边界(说清楚)</h2>
+<p>词包改的是<strong>模型读到的那段上下文</strong>,属于程序层开关:</p>
+<ul>
+<li>它影响的是模型的工作方式(少问多做、固定输出结构、按任务路由)</li>
+<li>它<strong>不改变</strong>厂商服务端的策略,那是另一层</li>
+<li>换客户端、换会话、换设备都会失效</li>
+<li>对越新的强对齐模型,效果越有限</li>
+</ul>
+
+<h2>隐私</h2>
+<ul>
+<li>无遥测、无统计上报,启动时不联网</li>
+<li>剪贴板只写不读;不碰浏览器 Cookie、聊天记录、密码</li>
+<li>唯一的对外请求:你自己填的中转地址、本机 IDA(<code>127.0.0.1</code>)、你主动点开的外链</li>
+<li>断网可以完整跑写入与还原</li>
+</ul>
+
+<h2>卸载</h2>
+<pre><code>1. 界面里对每个装过的客户端点「一键卸载」
+2. 删掉程序文件夹
+3. 删掉 %USERPROFILE%\.tctoolkit</code></pre>
+
+<div class="foot">
+<p>原文地址:<a href="https://tcpojia.top/posts/tc-pojia-toolkit-download">https://tcpojia.top/posts/tc-pojia-toolkit-download</a></p>
+<p>更多 AI 接口接入、排错与计费的内容:<a href="https://tcpojia.top">tcpojia.top</a> · TG:<a href="https://t.me/tcpjai">t.me/tcpjai</a></p>
+</div>
+
+</div>
+</body>
+</html>
