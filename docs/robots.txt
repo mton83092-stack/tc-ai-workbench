@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mton83092-stack.github.io/tc-ai-workbench/sitemap.xml

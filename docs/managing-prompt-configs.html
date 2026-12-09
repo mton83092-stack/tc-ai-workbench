@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Managing prompt configs across 11 AI coding clients (with rollback)</title>
+<meta name="description" content="Codex, Claude Code, Cursor, Gemini, DeepSeek, GLM, Grok, Doubao, WorkBuddy, MiMo and Kimi each read instructions from a different file. Here is how to write them all, and how to undo it when a config breaks your client.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/managing-prompt-configs.html">
+<meta property="og:title" content="Managing prompt configs across 11 AI coding clients (with rollback)">
+<meta property="og:description" content="Codex, Claude Code, Cursor, Gemini, DeepSeek, GLM, Grok, Doubao, WorkBuddy, MiMo and Kimi each read instructions from a different file. Here is how to write them all, and how to undo it when a config breaks your client.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>Managing prompt configs across 11 AI coding clients</h1>
+<p class="lead">Same working style, eleven different config formats. And a broken file can stop the client from starting.</p>
+
+<div class="box">
+<b>The real problem is not the writing.</b> It is the <b>risk</b>. I broke my own Cursor rules file once — the client refused to start and I had to reinstall. That is why this tool backs up byte-for-byte before it writes anything.
+</div>
+
+<h2>Where each client reads from</h2>
+<table>
+<tr><th>Client</th><th>Config location</th></tr>
+<tr><td>Codex</td><td><code>model_instructions</code></td></tr>
+<tr><td>Claude Code</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/rules/*.mdc</code></td></tr>
+<tr><td>Gemini</td><td><code>GEMINI.md</code></td></tr>
+<tr><td>DeepSeek Harness</td><td><code>~/.dsh</code></td></tr>
+<tr><td>GLM</td><td><code>GLM.md</code> / ZCode</td></tr>
+<tr><td>Grok</td><td><code>AGENTS.md</code> + skills</td></tr>
+<tr><td>Doubao</td><td><code>.user_skills/</code></td></tr>
+<tr><td>WorkBuddy</td><td><code>.workbuddy/skills/</code></td></tr>
+<tr><td>MiMo</td><td><code>~/.config/mimocode/skills/</code></td></tr>
+<tr><td>Kimi</td><td><code>~/.kimi-code/skills/</code></td></tr>
+</table>
+
+<h2>Make it reversible</h2>
+<pre><code>detect clients → preview exact files → back up → write → rollback in one click</code></pre>
+<p>The preview step is read-only. Every target file is copied into <code>.tc-history</code> before it is touched, so rollback restores the exact bytes.</p>
+
+<h2>Get it</h2>
+<p>
+<a class="dl" href="https://github.com/mton83092-stack/tc-pojia-toolkit/releases/download/v1.0.1/tc-jailbreak-toolkit-1.0.1-win-x64.zip">Download (80 MB, Windows x64)</a>
+<a class="dl alt" href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub repo</a>
+</p>
+<pre><code>1. Unzip
+2. Double-click  启动工具包.cmd
+3. Browser opens http://127.0.0.1:8788/src/workbench/index.html
+4. Select clients → Preview → Write
+5. Fully quit the client, reopen it
+6. Send  tcapi  as a standalone message</code></pre>
+
+<h2>What it does not do</h2>
+<ul>
+<li>It changes <b>the context the model reads</b> — a program-level switch</li>
+<li>It does <b>not</b> change vendor-side policy; that is a different layer</li>
+<li>It stops applying when you change client, session, or machine</li>
+</ul>
+<p>The tool's own note says it plainly: the activation page does not imply model permissions or a bypass.</p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>base_url: with or without /v1? A definitive answer</title>
+<meta name="description" content="The single most common cause of third-party API failures. How to tell whether your client appends /v1, and what 403 vs 404 actually mean here.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/base-url-guide.html">
+<meta property="og:title" content="base_url: with or without /v1? A definitive answer">
+<meta property="og:description" content="The single most common cause of third-party API failures. How to tell whether your client appends /v1, and what 403 vs 404 actually mean here.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>base_url: with or without <code>/v1</code>?</h1>
+<p class="lead">There is no universal answer — it depends on whether your client appends the path itself. Here is how to find out in one request.</p>
+
+<h2>Two conventions</h2>
+<table>
+<tr><th>Client behavior</th><th>What you should enter</th></tr>
+<tr><td>Appends <code>/chat/completions</code> only</td><td><code>https://host/v1</code></td></tr>
+<tr><td>Appends <code>/v1/chat/completions</code></td><td><code>https://host</code></td></tr>
+</table>
+
+<h2>How to tell, empirically</h2>
+<p>Send one request and read the URL in the error message:</p>
+<pre><code>curl -sS https://host/v1/chat/completions -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"m","messages":[{"role":"user","content":"ping"}]}'</code></pre>
+<p>If the error body shows the path it tried, you can see the duplication immediately: <code>/v1/v1/chat/completions</code>.</p>
+
+<h2>403 vs 404 in this context</h2>
+<ul>
+<li><b>404</b> — routing. The path does not exist. Almost always duplication or trailing slash.</li>
+<li><b>403</b> — you reached a real endpoint but are not allowed. Read the message: model not enabled, IP restriction, or key disabled.</li>
+</ul>
+
+<h2>Trailing slashes</h2>
+<p><code>https://host/v1/</code> plus <code>/chat/completions</code> becomes <code>//chat/completions</code>. Some gateways normalize this, some 404. Strip the trailing slash.</p>
+
+<p>Full Chinese guide: <a href="https://tcpojia.top/posts/base-url-guide">tcpojia.top/posts/base-url-guide</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>

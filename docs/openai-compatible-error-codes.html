@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM API error codes: 401, 403, 404, 429, 5xx — which layer failed</title>
+<meta name="description" content="A practitioner's table for OpenAI-compatible endpoints: what each status actually means, what to check first, and whether retrying can help.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/openai-compatible-error-codes.html">
+<meta property="og:title" content="LLM API error codes: 401, 403, 404, 429, 5xx — which layer failed">
+<meta property="og:description" content="A practitioner's table for OpenAI-compatible endpoints: what each status actually means, what to check first, and whether retrying can help.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>LLM API error codes, by layer</h1>
+<p class="lead">Most integration failures are not "the model is down" — they are one of six layers answering with a specific status.</p>
+
+<h2>The table</h2>
+<table>
+<tr><th>Code</th><th>Layer</th><th>Check first</th><th>Retry?</th></tr>
+<tr><td>401</td><td>Auth</td><td>Header present, <code>Bearer</code> + one space, key valid</td><td>No</td></tr>
+<tr><td>402</td><td>Billing</td><td>Balance / quota</td><td>No</td></tr>
+<tr><td>403</td><td>Permission</td><td>Read the message: model disabled / IP restricted / key blocked</td><td>No</td></tr>
+<tr><td>404</td><td>Routing</td><td>Actual path in the error body; duplicated <code>/v1</code></td><td>No</td></tr>
+<tr><td>429</td><td>Rate limit</td><td>Respect <code>Retry-After</code>; reduce concurrency</td><td>Yes, with backoff</td></tr>
+<tr><td>500</td><td>Upstream</td><td>Retry later or switch model</td><td>Yes</td></tr>
+<tr><td>502</td><td>Upstream</td><td>Switch model to test the channel</td><td>Yes</td></tr>
+<tr><td>503</td><td>Upstream</td><td>Model busy / no channel available</td><td>Yes</td></tr>
+<tr><td>504</td><td>Upstream</td><td>Shrink input or switch model</td><td>Yes</td></tr>
+</table>
+
+<h2>Fast triage</h2>
+<pre><code>curl -sS https://your-endpoint/v1/models -H "Authorization: Bearer $KEY"</code></pre>
+<p>If this returns a model list, URL and key are both fine — the problem is downstream, in your client. If it returns 401, the key is wrong. If 404, the URL is wrong.</p>
+
+<h2>The <code>/v1</code> trap</h2>
+<p>Half of all 404s are a doubled prefix: the client appends <code>/v1</code> to whatever you typed. Enter the base without it, or with it — but know which one your client does.</p>
+
+<p>Full Chinese handbook: <a href="https://tcpojia.top/posts/api-error-codes">tcpojia.top/posts/api-error-codes</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>
