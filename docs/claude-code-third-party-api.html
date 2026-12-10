@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code with a third-party API: where the config lives and why it 404s</title>
+<meta name="description" content="Claude Code does not speak the OpenAI-compatible protocol. That single fact explains most failed setups. Here is where its config lives, how model names map, and which layer each error belongs to.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/claude-code-third-party-api.html">
+<meta property="og:title" content="Claude Code with a third-party API: where the config lives and why it 404s">
+<meta property="og:description" content="Claude Code does not speak the OpenAI-compatible protocol. That single fact explains most failed setups. Here is where its config lives, how model names map, and which layer each error belongs to.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>Claude Code with a third-party API</h1>
+<p class="lead">It does not speak the OpenAI-compatible protocol. That one fact explains most failed setups.</p>
+
+<h2>First, the part everyone misses</h2>
+<p>Most clients that support third-party endpoints work the same way: you paste an OpenAI-compatible base URL, hit "fetch models", and pick one. Claude Code does not work that way.</p>
+<p>It speaks the <b>Anthropic Messages</b> protocol — a request body built around <code>messages</code> plus a separate <code>system</code> field, not <code>/v1/chat/completions</code>. So if you point it at a relay that only implements the OpenAI format, the usual result is a <b>404 or 400</b>, not "model unavailable".</p>
+<div class="box"><b>That gives you the first thing to verify:</b> whether your provider supports the Anthropic protocol — <i>not</i> whether they "support Claude models". Those two sentences sound identical and mean very different things.</div>
+
+<h2>Where the config lives</h2>
+<p>Not in a GUI field. It is environment variables plus a user-level config file: one variable for the base URL, one for the key.</p>
+<ul>
+<li>The URL is a <b>base</b> — do not include <code>/v1/messages</code> or any endpoint path.</li>
+<li>The key is whatever <code>sk-</code> string your provider issued.</li>
+</ul>
+<p>On Windows, set them as <b>user environment variables</b>, not with a temporary <code>set</code> in one terminal. A temp <code>set</code> dies with the window, and the symptom is the most confusing one possible: "it worked yesterday".</p>
+
+<h2>Model names</h2>
+<p>Claude Code selects models by capability tier internally. Your provider may not have models with those names.</p>
+<p>Correct approach: ask the provider for their actual model ID list, then pick one that is explicitly served over the Anthropic protocol. Do not copy the vendor's official model names — you get a double failure: wrong protocol and a model that does not exist.</p>
+
+<h2>Three error classes, three different layers</h2>
+<table>
+<tr><th>What you see</th><th>Which layer</th><th>What to change</th></tr>
+<tr><td>404, or a non-JSON response</td><td>Protocol / routing</td><td>Provider does not support Anthropic format, or the URL has an extra path segment. Strip trailing slash and extra paths first.</td></tr>
+<tr><td>401</td><td>Credential</td><td>The key — but also check for a <i>stale</i> environment variable overriding the new one.</td></tr>
+<tr><td>Stream cuts off mid-output</td><td>Transport</td><td>SSE is being buffered: nginx <code>proxy_buffering</code>, or a CDN buffering <code>text/event-stream</code>.</td></tr>
+</table>
+
+<h2>How it differs from OpenAI-compatible clients</h2>
+<table>
+<tr><th></th><th>OpenAI-compatible client</th><th>Claude Code</th></tr>
+<tr><td>Protocol</td><td><code>/v1/chat/completions</code></td><td>Anthropic Messages</td></tr>
+<tr><td>Config location</td><td>Usually a GUI field</td><td>Env vars + user config file</td></tr>
+<tr><td>Model selection</td><td>Fetched from <code>/v1/models</code></td><td>Configured by name, must match provider's IDs</td></tr>
+<tr><td>Streaming failure looks like</td><td>Hangs</td><td>Silently truncates midway</td></tr>
+</table>
+<p>The value of this table: when something breaks, first decide which column you are in. Do not apply the other column's fix.</p>
+
+<h2>Debug order</h2>
+<pre><code>1. curl the endpoint directly, bypassing Claude Code
+2. curl works, client does not  → env var not applied, or duplicated
+3. both fail                    → back to protocol support</code></pre>
+<p>Step 1 is worth more than any amount of client-side fiddling. Step 2 means you should inspect what the client actually read, not what you think you set.</p>
+
+<p>Full Chinese version: <a href="https://tcpojia.top/posts/claude-code-third-party-api">tcpojia.top/posts/claude-code-third-party-api</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>
