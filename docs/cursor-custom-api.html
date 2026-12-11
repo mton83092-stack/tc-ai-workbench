@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursor with a custom API: the model appears in the list but never answers</title>
+<meta name="description" content="Three causes, in order of frequency: the model cannot do tool calling, the base URL has the wrong path level, or SSE is being buffered. Each has a one-command test.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/cursor-custom-api.html">
+<meta property="og:title" content="Cursor with a custom API: the model appears in the list but never answers">
+<meta property="og:description" content="Three causes, in order of frequency: the model cannot do tool calling, the base URL has the wrong path level, or SSE is being buffered. Each has a one-command test.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>Cursor with a custom API: the model shows up but never answers</h1>
+<p class="lead">The failure that wastes the most time does not report an error. The model appears in the dropdown, you select it, and it spins forever.</p>
+
+<h2>Two different failures</h2>
+<p><b>Connection failures</b> are easy: save the settings and it complains, or the model list will not load. That is a URL or key problem.</p>
+<p><b>Capability failures</b> are the painful ones: the model is selectable, but sending a message spins, or it answers once and stops, or Agent mode says unsupported. No error, no clue.</p>
+<p>This note is about the second kind. It is almost never a network problem.</p>
+
+<h2>Cause 1: the model cannot do tool calling</h2>
+<p>Cursor's core experience — Agent mode, Tab completion — depends on the model returning structured tool calls. A pure chat model can sometimes do plain conversation, but the moment it needs to read a file or run a command, it spins or fails.</p>
+<div class="box"><b>The test:</b> send a request with a <code>tools</code> array to that model from anywhere else (curl is fine). If it returns <code>tool_calls</code>, it is Agent-capable. If it returns plain text, it is not usable in Cursor's agent modes — no amount of config will fix that.</div>
+
+<h2>Cause 2: the base URL is at the wrong path level</h2>
+<p>Same trap as everywhere else in this ecosystem: some providers define the base as <code>https://host</code>, others as <code>https://host/v1</code>. Feed Cursor the wrong one and you do not necessarily get a clean 404 — some Cursor modes compose paths themselves, so you get assorted failures instead.</p>
+<pre><code>curl -sS https://your-endpoint/v1/models -H "Authorization: Bearer $KEY"</code></pre>
+<p>If that returns a list, the base is right. Then check the tool-calling test above.</p>
+
+<h2>Cause 3: SSE is being buffered</h2>
+<p>Cursor streams output. If something in the middle buffers the stream — nginx <code>proxy_buffering</code>, a CDN, some gateways — you get either a long silence followed by one big burst, or a stall midway.</p>
+<pre><code>curl -sS -N https://your-endpoint/v1/chat/completions ... </code></pre>
+<p>If curl also stalls then dumps, it is buffering, not the model. If curl streams smoothly but Cursor stalls, Cursor is waiting for a field it expects and not getting.</p>
+
+<h2>Debug order</h2>
+<pre><code>1. curl /models            → list = URL + key OK
+2. curl with tools         → tool_calls = Agent-capable
+3. curl -N (streaming)     → chunk-by-chunk = transport OK</code></pre>
+<p>Only if all three pass should you look at Cursor's own version or mode limitations.</p>
+
+<h2>Which models are worth wiring in</h2>
+<p>Hard requirements: tool calling, streaming, large context. Miss one and the experience breaks.</p>
+<p>Soft requirement: good code understanding and no truncation on long files. Claude-family and DeepSeek-family models are the most stable here in my experience.</p>
+<p>Chat-only models, tiny parameter counts, OCR or embedding models — do not bother.</p>
+
+<h2>Versus Claude Code</h2>
+<p>Claude Code speaks Anthropic Messages and configures via environment variables; Cursor speaks OpenAI-compatible and configures via the GUI. But both have the exact same hard requirement: <b>tool calling</b>.</p>
+<p>That requirement is more critical than the protocol difference, because a protocol mistake produces an error, while a capability gap just produces silence.</p>
+
+<p>Full Chinese version: <a href="https://tcpojia.top/posts/cursor-custom-api">tcpojia.top/posts/cursor-custom-api</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>
