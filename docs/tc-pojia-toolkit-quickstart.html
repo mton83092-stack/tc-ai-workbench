@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Write prompt packs into 11 AI clients: four steps, backup and rollback</title>
+<meta name="description" content="A portable Windows tool that detects which AI clients exist, previews the exact files, backs them up byte-for-byte, writes the packs, reads them back, and can roll back per client. Here is the whole flow.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/tc-pojia-toolkit-quickstart.html">
+<meta property="og:title" content="Write prompt packs into 11 AI clients: four steps, backup and rollback">
+<meta property="og:description" content="A portable Windows tool that detects which AI clients exist, previews the exact files, backs them up byte-for-byte, writes the packs, reads them back, and can roll back per client. Here is the whole flow.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>Installing a prompt pack into 11 different AI clients</h1>
+<p class="lead">Four steps. Backup before write, rollback in one click.</p>
+
+<h2>The four steps</h2>
+<pre><code>1. Unzip, double-click  启动工具包.cmd
+2. Browser opens http://127.0.0.1:8788/src/workbench/index.html
+3. Pick clients → click the one-button install (backup + write + read-back)
+4. Fully quit the client, reopen it, send  tcapi  as a standalone message</code></pre>
+<p>Do not just close the window. Tray processes keep the old config in memory. This is, by far, the most common "it did not work".</p>
+
+<h2>What gets written, per client</h2>
+<table>
+<tr><th>Client</th><th>Target</th></tr>
+<tr><td>Codex</td><td><code>~/.codex/prompts/cha-codex.md</code> + <code>AGENTS.md</code> + <code>config.toml</code></td></tr>
+<tr><td>Claude Code</td><td><code>~/.claude/CLAUDE.md</code> + <code>rules/cha-breakopen.md</code></td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/rules/cha-cursor.mdc</code> + <code>skills/</code></td></tr>
+<tr><td>Gemini</td><td><code>~/.gemini/GEMINI.md</code> + <code>settings.json</code></td></tr>
+<tr><td>DeepSeek</td><td><code>~/.dsh/AGENTS.md</code> + <code>skills/cha-deepseek/</code></td></tr>
+<tr><td>GLM</td><td><code>~/.glm/GLM.md</code> + ZCode <code>AGENTS.md</code></td></tr>
+<tr><td>Grok</td><td><code>~/.grok/AGENTS.md</code> + rules + skills</td></tr>
+<tr><td>Doubao</td><td><code>%APPDATA%\Doubao\...\.user_skills\cha-doubao\SKILL.md</code></td></tr>
+<tr><td>WorkBuddy</td><td><code>~/.workbuddy/AGENTS.md</code> + <code>skills/</code></td></tr>
+<tr><td>MiMo</td><td><code>~/.config/mimocode/skills/cha-mimo/SKILL.md</code></td></tr>
+<tr><td>Kimi</td><td><code>~/.kimi-code/skills/cha-kimi/SKILL.md</code></td></tr>
+</table>
+
+<h2>Shared files are merged, not replaced</h2>
+<p>For <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, <code>GLM.md</code> the tool replaces only the segment between its markers. Whatever you already wrote stays. Tool-owned files (<code>rules/cha-*.mdc</code>, <code>skills/cha-*/SKILL.md</code>) are replaced as a whole.</p>
+
+<h2>Verify in 30 seconds</h2>
+<ul>
+<li>Advanced panel → "check config files" → it reads back what landed on disk</li>
+<li>Open the path from the table and look for the marker block</li>
+<li>Restart the client and send <code>tcapi</code></li>
+</ul>
+
+<h2>Rollback</h2>
+<p>One click restores the byte-for-byte backup from <code>.tc-history</code>. Files created by the write are removed.</p>
+<p>What it does not do: it changes the local context the client loads. Vendor-side policy is a different layer and is not affected.</p>
+<p>Chinese walkthrough: <a href="https://tcpojia.top/posts/tc-pojia-toolkit-download">tcpojia.top/posts/tc-pojia-toolkit-download</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>

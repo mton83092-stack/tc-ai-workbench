@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM API 429 rate limits: four layers, check in this order</title>
+<meta name="description" content="The same 429 can come from client-side retries, your key's concurrency tier, upstream model capacity, or the egress path. Check the layers near-to-far instead of buying a new key.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/rate-limits-429-layers.html">
+<meta property="og:title" content="LLM API 429 rate limits: four layers, check in this order">
+<meta property="og:description" content="The same 429 can come from client-side retries, your key's concurrency tier, upstream model capacity, or the egress path. Check the layers near-to-far instead of buying a new key.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>429 rate limits, by layer</h1>
+<p class="lead">429 only says one thing: this instant, you exceeded a quota somewhere. It does not tell you where. That is why buying more credit or swapping keys often changes nothing.</p>
+
+<h2>The four layers</h2>
+<table>
+<tr><th>#</th><th>Layer</th><th>Symptom</th><th>Fix</th></tr>
+<tr><td>1</td><td>Your client is hammering itself</td><td>Only during long tasks or batch runs</td><td>Disable auto-retry, lower concurrency</td></tr>
+<tr><td>2</td><td>Key's tier limits</td><td>Even a single serial request gets 429</td><td>Raise tier or serialize + backoff</td></tr>
+<tr><td>3</td><td>Upstream model capacity</td><td>Only one model returns 429</td><td>Fallback model, off-peak</td></tr>
+<tr><td>4</td><td>Egress / shared IP</td><td>Fine on one machine, 429 on another</td><td>Change egress, token bucket</td></tr>
+</table>
+
+<h2>Layer 1 is the common one</h2>
+<p>Most 429s are not from the provider. Editors and scripts retry a timed-out request three times, the instantaneous concurrency triples, and 429 becomes inevitable.</p>
+<pre><code>one timeout → three concurrent retries → 429 → more retries</code></pre>
+<p>Turn auto-retry off or down to one. Use exponential backoff (1s, 2s, 4s), not a fixed interval.</p>
+
+<h2>Reading the response headers</h2>
+<ul>
+<li><b>Retry-After</b> — wait exactly that long. Guessing a shorter value only extends the window.</li>
+<li><b>x-ratelimit-remaining</b> — log it. Steady at zero means your tier is too low; spiky means concurrency bursts.</li>
+</ul>
+
+<h2>Serial test</h2>
+<p>One request, one thread, two seconds apart. Still 429? It is your tier, not your usage pattern.</p>
+<p>Full Chinese version: <a href="https://tcpojia.top/posts/rate-limit-429-layers">tcpojia.top/posts/rate-limit-429-layers</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>

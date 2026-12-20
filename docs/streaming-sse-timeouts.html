@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streaming output cuts off mid-answer: four places SSE breaks</title>
+<meta name="description" content="A stream that dies halfway can die at four different layers: client read timeout, proxy buffering, gateway idle timeout, or the upstream model. Separate a broken connection from a stalled stream first.">
+<link rel="canonical" href="https://mton83092-stack.github.io/tc-ai-workbench/streaming-sse-timeouts.html">
+<meta property="og:title" content="Streaming output cuts off mid-answer: four places SSE breaks">
+<meta property="og:description" content="A stream that dies halfway can die at four different layers: client read timeout, proxy buffering, gateway idle timeout, or the upstream model. Separate a broken connection from a stalled stream first.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="nav">
+<a href="./">← All notes</a>
+<a href="https://tcpojia.top">Docs site</a>
+<a href="https://github.com/mton83092-stack/tc-pojia-toolkit">Source</a>
+</div>
+<h1>Streaming cuts off halfway — where the SSE stream actually breaks</h1>
+<p class="lead">Two completely different failures look identical from the client: the connection is killed, or the connection lives and no more data arrives.</p>
+
+<h2>Broken connection vs stalled stream</h2>
+<pre><code>curl -N https://host/v1/chat/completions -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}'</code></pre>
+<p>Errors out after a few chunks: something killed the connection. Hangs silently: buffering, or the upstream stopped.</p>
+
+<h2>The four positions</h2>
+<table>
+<tr><th>Position</th><th>Signature</th><th>Fix</th></tr>
+<tr><td>Client read timeout</td><td>Dies at roughly the same length every time</td><td>Raise total timeout, read chunks incrementally</td></tr>
+<tr><td>Proxy / CDN buffering</td><td>Everything appears at once at the end</td><td>nginx <code>proxy_buffering off;</code> + <code>X-Accel-Buffering: no</code></td></tr>
+<tr><td>Gateway idle timeout</td><td>Long silence, then disconnect</td><td>Known idle window; client watchdog + reconnect</td></tr>
+<tr><td>Upstream model</td><td>An <code>error</code> event sits in the stream</td><td>Parse <code>error</code> / <code>[DONE]</code> / <code>finish_reason</code></td></tr>
+</table>
+
+<div class="box"><b>nginx defaults to buffering.</b> With <code>proxy_buffering on</code> you can enable streaming in your client and still receive the whole response at the end. That is not a client bug.</div>
+
+<h2>Debug order</h2>
+<pre><code>1. curl -N direct                  → is it the client?
+2. check content-type              → text/event-stream or not
+3. bypass the proxy                → is it the CDN?
+4. log the last raw event          → did upstream send error?</code></pre>
+<p>Full Chinese version: <a href="https://tcpojia.top/posts/streaming-sse-timeout-layers">tcpojia.top/posts/streaming-sse-timeout-layers</a></p>
+
+<div class="foot">
+<p>Written for <a href="https://tcpojia.top">https://tcpojia.top</a> · Telegram <a href="https://t.me/tcpjai">t.me/tcpjai</a> · <a href="https://github.com/mton83092-stack/tc-pojia-toolkit">GitHub</a></p>
+</div>
+</div>
+</body>
+</html>
